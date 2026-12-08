@@ -1,0 +1,91 @@
+{
+  "descripcion": "Ensamble final Muchachos Provincianos: 0.2 ridge EOF lineal + 0.1 kernel ridge RBF + 0.7 promedio de 15 CNN (6 normales w48, 9 con SWA)",
+  "val_ensamble_16_30_junio": 0.389,
+  "miembros": [
+    {
+      "tipo": "eof",
+      "archivo": "eof_lin.npz",
+      "peso": 0.2
+    },
+    {
+      "tipo": "eof",
+      "archivo": "eof_rbf.npz",
+      "peso": 0.1
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_s0_w48_e24.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_s1_w48_e24.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_s2_w48_e24.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_s3_w48_e24.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_s5_w48_e24.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_s6_w48_e24.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s20_w64_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s21_w64_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s22_w64_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s23_w64_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s24_w64_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s25_w96_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s26_w64_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s27_w64_e30.pt",
+      "peso": 0.046667
+    },
+    {
+      "tipo": "cnn",
+      "archivo": "cnn_swa_s30_w48_e24.pt",
+      "peso": 0.046667
+    }
+  ]
+}
