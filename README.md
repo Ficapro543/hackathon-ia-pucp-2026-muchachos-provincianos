@@ -60,7 +60,8 @@ El notebook valida con corte temporal (train ≤ 15 jun, val 16–30 jun), elige
 | `cnn_*` | Encoder 27 km → `grid_sample` a 3 km → U-Net con relieve; pérdida ≈ métrica (RMSE normalizado por variable) |
 | Ensamble | Promedio ponderado; pesos elegidos en la validación temporal (`models/ensamble.json`) |
 
-Ver métricas en `REPORTE_PRODUCTO.md`.
+**Resultados:** validación temporal (16–30 jun) **0.389** (climatología = 0) · leaderboard público de Kaggle **0.4965**.
+El ensamble final (`models/ensamble.json`) = 0.2 `eof_lin` + 0.1 `eof_rbf` + 0.7 × promedio de 15 CNN. La submission final se generó cargando exactamente estos pesos con `train/ensamble.py`, el mismo código que usa el producto.
 
 ## Créditos de la data
 Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. Data de la competencia solo para uso académico (CC BY-NC-SA 4.0); no se redistribuye en este repositorio.

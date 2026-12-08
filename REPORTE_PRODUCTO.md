@@ -1,41 +1,60 @@
-# Reporte del producto · [Nombre del equipo]
+# Reporte del producto · Muchachos Provincianos
 
-> **Plantilla.** Copia este archivo a la raíz del repositorio de tu equipo y responde cada sección. Sé breve y concreto: 1 a 2 párrafos por pregunta, con números donde puedas. El jurado lo lee durante la preselección.
-
-**Integrantes:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
-**Producto:** [link al aplicativo o "se ejecuta en local, ver README"]
-**Video pitch:** [link]
+**Integrantes:** Rayneld Fidel Castro Pari (líder), [Integrante 2], [Integrante 3], [Integrante 4]
+**Producto:** AgroHelada Andes — se ejecuta en local, ver [README](README.md) (`python app/boletin.py`)
+**Video pitch:** [link de YouTube]
 
 ---
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
-Describe tu modelo de downscaling: arquitectura (por ejemplo, CNN, U-Net, ConvLSTM, transformer), qué entradas usa (horas del GFS, relieve, variables extra creadas a partir de la data oficial), la función de pérdida y cómo validaste (qué corte temporal).
+Un **ensamble de tres familias de modelos propios**, entrenados solo con la data oficial:
+
+1. **`eof_lin` – regresión en espacio de EOFs.** Tomamos la ventana del GFS [t-2, t-1, t, t+1] (17×13×4 por hora), la estandarizamos y la comprimimos con PCA (200 componentes). El target es la **anomalía del WRF respecto de su climatología horaria**, comprimida en 300 EOFs (patrones espaciales a 3 km). Un ridge conecta ambos espacios. Es rápido, estable y capta bien la temperatura.
+2. **`eof_rbf` – kernel ridge RBF** sobre las mismas EOFs (no lineal), mejor en humedad y viento.
+3. **`cnn_*` – CNN de downscaling propia.** Un encoder convolucional procesa el GFS a 27 km; con `grid_sample` lo proyectamos a las coordenadas exactas de la grilla de 3 km; ahí una U-Net combina esas features con el GFS interpolado, el **relieve** (DEM, pendientes N-S y E-O, relieve local = DEM − DEM suavizado), latitud/longitud, un mapa estático aprendido y la hora del día. Predice la anomalía normalizada; la pérdida es el promedio del RMSE por variable normalizado (≈ la métrica de Kaggle). Promediamos 15 CNN: 6 entrenadas normalmente y 9 con SWA (promedio de los pesos de las últimas épocas), con anchos 48, 64 y 96 canales.
+
+Los pesos del ensamble se eligieron en una **validación temporal honesta**: entrenamos hasta el 15 de junio y validamos del 16 al 30 de junio, solo en las horas que evalúa Kaggle (00, 03, …, 21 UTC). Nunca usamos split aleatorio (horas consecutivas son casi idénticas). Después reentrenamos todo con el train completo.
 
 | | |
 |---|---|
-| Arquitectura | |
-| Parámetros / tamaño de los pesos | |
-| Score en el leaderboard público | |
-| Score en tu validación local | |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | |
+| Arquitectura | Ensamble: ridge EOF lineal + kernel ridge RBF + CNN (encoder 27 km → U-Net 3 km con relieve) |
+| Parámetros / tamaño de los pesos | 15 CNN de 0.6–2.1 M parámetros (2.7–5.7 MB c/u en fp16) + 2 modelos EOF (≈ 8 MB c/u); 64 MB en total |
+| Score en el leaderboard público | 0.4965 (público, 30 % del test) |
+| Score en tu validación local | 0.389 (climatología = 0; ridge lineal 0.327, RBF 0.334, 1 CNN 0.335, promedio de 12 CNN 0.378) |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | ≈ 5 s en CPU sin GPU (1.6 s de carga + 3.5 s de inferencia de 26 horas, 2 núcleos) |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
-¿Quién es tu usuario concreto (agricultor, guía de montaña, municipalidad…)? ¿Qué decisión/accion/etc toma hoy sin buena información y qué decide/toma/etc distinto con tu producto?
+**Usuario:** pequeños agricultores y técnicos de las agencias agrarias, municipalidades y juntas de usuarios de riego del **Callejón de Huaylas y el Callejón de Conchucos (Áncash)**: papa, maíz, quinua, haba, alfalfa, ganado y cuyes entre 2 500 y 4 000 m.
+
+**Problema:** las heladas destruyen cultivos y matan animales, y su ocurrencia depende muchísimo de la altitud y del relieve: dos chacras a 5 km pueden estar a 6 °C de diferencia. Las apps de clima usan el GFS a ~27 km, donde una sola celda mezcla el valle de Huaraz (3 050 m) con glaciares a 6 000 m, así que **no sirven para decidir a nivel de comunidad**. El WRF a 3 km sí lo resuelve, pero cuesta horas de supercomputadora por corrida.
+
+**Qué decide distinto:** con el boletín sabe *esta noche, en su localidad*, si habrá helada y a qué hora será la mínima, y puede regar por la tarde, cubrir almácigos, encerrar y abrigar a los animales o adelantar la cosecha. También sabe qué horas tienen poco viento y humedad adecuada para fumigar sin que el producto se vaya con el viento.
 
 ## 3. ¿Cuál es la propuesta de valor del producto?
 
-En una o dos frases: qué gana el usuario al usar tu producto. Si puedes, cuantifícalo (tiempo, dinero, riesgo evitado, alcance).
+**Un pronóstico de heladas y viento a 3 km para cada localidad del Callejón de Huaylas, en segundos y en una laptop, entregado como un mensaje de WhatsApp que se entiende sin saber de meteorología.** Logra con nuestro modelo una resolución ~80 veces más fina en área que el GFS, sin el costo de correr el WRF.
 
 ## 4. ¿Por qué tu producto es diferente a algo usual?
 
-¿Qué lo distingue de una app de clima común o de un mapa con el pronóstico? ¿Qué hace que el usuario lo prefiera?
+- **Resolución de valle, no de región:** usa el relieve real a 3 km; distingue el fondo del valle, las laderas y las punas.
+- **Lenguaje de decisión, no de mapa:** en vez de un mapa de colores entrega *riesgo de helada por localidad* (sin riesgo / bajo / moderado / alto), la hora de la mínima y las horas aptas para fumigar.
+- **Canal que ya usan:** el mensaje sale listo para reenviar por WhatsApp en grupos de comunidades y asociaciones de productores.
+- **Liviano:** corre en local, sin GPU, y se refresca 4 veces al día con cada corrida del GFS.
 
 ## 5. ¿Cómo usa el producto la salida de tu modelo?
 
-Explica el flujo de punta a punta: de dónde sale el GFS, cómo pasa por tu modelo y qué hace el producto con los mapas de 3 km. Si agregaste otras herramientas alrededor (LLM, traducción, alertas, otras fuentes de datos), di qué aporta cada una.
+1. `app/gfs_forecast.py` descarga el **GFS actual de Open-Meteo** (grilla 17×13, 2 h pasadas + 48 h de pronóstico) y lo guarda en caché.
+2. `train/ensamble.py` carga **exactamente los mismos pesos de la submission** (`models/ensamble.json`) y genera mapas horarios de 70×35 celdas de 3 km de RH, T, U y V.
+3. `app/boletin.py`:
+   - calcula por celda la temperatura mínima, la hora de la mínima, el viento máximo y las ventanas aptas para fumigar (viento < 3 m/s, T 8–25 °C, RH 40–90 %, de día);
+   - ubica 14 localidades (Caraz, Yungay, Carhuaz, Marcará, Huaraz, Recuay, Cátac, Chavín, Huari, Chacas, Pomabamba, Chiquián, Huallanca…) en su celda de 3 km y les asigna un nivel de riesgo;
+   - genera `boletin.html` (mapas de T mínima, zonas con helada sobre el relieve y viento) y `mensaje_whatsapp.txt` con las recomendaciones.
 
 ## 6. Limitaciones y próximos pasos
 
-¿Dónde falla o es menos confiable tu modelo o tu producto (zonas, variables, horas)? ¿Que podrías agregarle al producto? ¿Qué harían con más tiempo?
+- **Entrenamos con feb–jun (época de lluvias y transición) y el test es jul–ago (época seca, con las heladas más fuertes):** el modelo puede subestimar las mínimas extremas de la estación seca. Con más años de WRF esto mejora.
+- **El viento (U, V) es la variable más difícil** (skill ~0.2–0.3 sobre la climatología): lo usamos solo como criterio de "apto para fumigar", no como alerta.
+- **La helada se estima con la temperatura a 2 m de la celda de 3 km**; las heladas radiativas en fondos de quebrada pueden ser más intensas que el promedio de la celda.
+- **Próximos pasos:** validar con estaciones del SENAMHI en el Callejón de Huaylas; envío automático por WhatsApp/SMS a una lista de suscriptores; umbrales por cultivo (papa −2 °C, maíz 0 °C, quinua en floración −1 °C); alertas para andinistas en los nevados (viento y frío en campamentos).
