@@ -29,13 +29,24 @@ LOCALIDADES = {  # nombre: (lat, lon)
     "Recuay": (-9.722, -77.456), "Catac": (-9.802, -77.430), "Chavín de Huántar": (-9.587, -77.177),
     "Huari": (-9.348, -77.170), "Chacas": (-9.162, -77.367), "Pomabamba": (-8.820, -77.461),
     "Chiquián": (-10.152, -77.157), "Huallanca": (-8.820, -77.866),
+    # comunidades altoandinas y zonas de pastoreo / montaña
+    "Olleros": (-9.667, -77.466), "Pachacoto (Cátac)": (-9.852, -77.400), "Vicos (Marcará)": (-9.287, -77.570),
+    "Pastoruri": (-9.920, -77.200), "Llanganuco (Yungay)": (-9.070, -77.620),
 }
 
 def cargar_modelo(static):
     return cargar_ensamble(RAIZ / "models", static)
 
+DIAS = {"Mon": "lun", "Tue": "mar", "Wed": "mié", "Thu": "jue", "Fri": "vie", "Sat": "sáb", "Sun": "dom"}
+
 def lima(t):
     return datetime.strptime(str(t), "%Y%m%d%H") - timedelta(hours=5)
+
+def fmt(dt, f):
+    out = dt.strftime(f)
+    for en, es in DIAS.items():
+        out = out.replace(en, es)
+    return out
 
 def indice_celda(static, lat, lon):
     return int(np.abs(static["wrf_lats"] - lat).argmin()), int(np.abs(static["wrf_lons"] - lon).argmin())
@@ -52,7 +63,7 @@ def horas_fumigar(T, RH, W, times):
     for k, t in enumerate(times):
         h = lima(t).hour
         if 6 <= h <= 18 and W[k] < 3 and 8 <= T[k] <= 25 and 40 <= RH[k] <= 90:
-            ok.append(lima(t).strftime("%a %H:00"))
+            ok.append(fmt(lima(t), "%a %H:00"))
     return ok
 
 def gfs_desde_json(ruta):
@@ -78,11 +89,17 @@ def main():
     ap.add_argument("--horas", type=int, default=48)
     ap.add_argument("--desde"); ap.add_argument("--hasta")
     ap.add_argument("--json", help="JSON de Open-Meteo ya descargado (modo sin conexión / demo)")
+    ap.add_argument("--demo-invierno", metavar="YYYYMMDDHH",
+                    help="demo de temporada seca: usa el GFS de data/test.npz (jul-ago 2024) desde esa hora UTC, 48 h")
     ap.add_argument("--salida", default=str(APP / "salidas"))
     a = ap.parse_args()
 
     static = dict(np.load(a.static))
-    if a.json:
+    if a.demo_invierno:
+        te = np.load(RAIZ / "data" / "test.npz")
+        tt = te["times"].astype(str); i0 = int(np.searchsorted(tt, a.demo_invierno))
+        X, times = te["X"][max(i0 - 2, 0):i0 + 48], tt[max(i0 - 2, 0):i0 + 48]
+    elif a.json:
         X, times = gfs_desde_json(a.json)
     elif a.desde:
         X, times = get_gfs_forecast(start_date=a.desde, end_date=a.hasta or a.desde, past_hours=2)
@@ -98,10 +115,10 @@ def main():
         tmin = T[:, i, j].min(); kmin = T[:, i, j].argmin()
         nivel, color = riesgo_helada(tmin)
         fum = horas_fumigar(T[:, i, j], RH[:, i, j], W[:, i, j], times)
-        filas.append((nom, int(static["dem"][i, j]), tmin, lima(times[kmin]).strftime("%a %d %H:00"),
+        filas.append((nom, int(static["dem"][i, j]), tmin, fmt(lima(times[kmin]), "%a %d %H:00"),
                       T[:, i, j].max(), W[:, i, j].max(), nivel, color, fum))
         if nivel in ("ALTO", "MODERADO"):
-            texto.append(f"❄️ {nom}: helada {nivel.lower()} ({tmin:.0f} °C, {lima(times[kmin]).strftime('%a %H:00')})")
+            texto.append(f"❄️ {nom}: riesgo de helada {nivel.lower()} ({tmin:.0f} °C, {fmt(lima(times[kmin]), '%a %H:00')})")
 
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     ext = [static["wrf_lons"].min(), static["wrf_lons"].max(), static["wrf_lats"].min(), static["wrf_lats"].max()]
