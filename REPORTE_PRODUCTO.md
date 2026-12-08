@@ -49,7 +49,7 @@ Los pesos del ensamble se eligieron en una **validación temporal honesta**: ent
 2. `train/ensamble.py` carga **exactamente los mismos pesos de la submission** (`models/ensamble.json`) y genera mapas horarios de 70×35 celdas de 3 km de RH, T, U y V.
 3. `app/boletin.py`:
    - calcula por celda la temperatura mínima, la hora de la mínima, el viento máximo y las ventanas aptas para fumigar (viento < 3 m/s, T 8–25 °C, RH 40–90 %, de día);
-   - ubica 14 localidades (Caraz, Yungay, Carhuaz, Marcará, Huaraz, Recuay, Cátac, Chavín, Huari, Chacas, Pomabamba, Chiquián, Huallanca…) en su celda de 3 km y les asigna un nivel de riesgo;
+   - ubica 19 localidades y zonas altoandinas (Caraz, Yungay, Carhuaz, Huaraz, Recuay, Cátac, Chavín, Huari, Chacas, Pomabamba, Chiquián, Olleros, Vicos, Pachacoto, Pastoruri, Llanganuco…) en su celda de 3 km y les asigna un nivel de riesgo;
    - genera `boletin.html` (mapas de T mínima, zonas con helada sobre el relieve y viento) y `mensaje_whatsapp.txt` con las recomendaciones.
 
 ## 6. Limitaciones y próximos pasos

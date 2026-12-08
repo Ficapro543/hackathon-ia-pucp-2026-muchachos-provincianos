@@ -39,6 +39,8 @@ pip install -r requirements.txt
 python app/boletin.py
 #    -> app/salidas/boletin.html  y  app/salidas/mensaje_whatsapp.txt
 #    Sin conexión (demo con un GFS guardado): python app/boletin.py --json app/demo/gfs_openmeteo_2026-12-08.json
+#    Demo de temporada seca (heladas) con el GFS oficial de test.npz (copiar test.npz a data/):
+#        python app/boletin.py --demo-invierno 2024072112
 #    Fechas pasadas: python app/boletin.py --desde 2026-07-10 --hasta 2026-07-11
 ```
 
