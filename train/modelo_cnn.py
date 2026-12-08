@@ -55,8 +55,9 @@ class DownNet(nn.Module):
 
 class CNNModel:
     """Envoltorio: normalización + climatología horaria + red."""
-    def __init__(self, st, seed=0, epochs=30, lr=2e-3, bs=16, w=48):
+    def __init__(self, st, seed=0, epochs=30, lr=2e-3, bs=16, w=48, swa=0):
         self.st, self.seed, self.epochs, self.lr, self.bs, self.w = st, seed, epochs, lr, bs, w
+        self.swa = swa   # >0: promedia los pesos de las últimas `swa` épocas (SWA)
         self.lags = LAGS
     def _prep(self, W, t):
         return torch.tensor((W - self.xmu) / self.xsd).to(DEV), torch.tensor(hour_of(t), dtype=torch.float32).to(DEV)
@@ -79,8 +80,13 @@ class CNNModel:
                 p = self.net(Xt[b], Ht[b])
                 loss = ((p - At[b])**2).mean((0, 1, 2)).sqrt().mean()   # ~ métrica (RMSE por variable)
                 opt.zero_grad(); loss.backward(); opt.step(); sch.step()
+            if self.swa and ep >= self.epochs - self.swa:
+                sd = {k: v.detach().clone().float() for k, v in self.net.state_dict().items()}
+                avg = sd if ep == self.epochs - self.swa else {k: avg[k] + sd[k] for k in avg}
             if Wv is not None and (ep % 3 == 2 or ep == self.epochs - 1):
                 s_ = score(self.predict(Wv, tv), Yv, cpv); hist.append((ep, s_[0])); log(f'  ep {ep} val {s_[0]:.4f} {s_[1]}')
+        if self.swa:
+            self.net.load_state_dict({k: v / self.swa for k, v in avg.items()})
         return hist
     def predict(self, W, t, bs=64):
         self.net.eval(); out = []; h = hour_of(t)
