@@ -2,7 +2,7 @@
 
 **Integrantes:** Rayneld Fidel Castro Pari (líder, UNSAAC), Natan Mamani Flores (UNSAAC), Gianella Alexandra Ramos Ticahuanca (Universidad Andina del Cusco)
 **Producto:** AgroHelada Andes — se ejecuta en local, ver [README](README.md) (`python app/boletin.py`)
-**Video pitch:** [link de YouTube]
+**Video pitch:** [youtu.be/0BCVUn06zVo](https://youtu.be/0BCVUn06zVo)
 
 **Aplicativo en línea:** [agrohelada-andes.streamlit.app](https://agrohelada-andes.streamlit.app)
 

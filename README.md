@@ -11,7 +11,7 @@
   - Gianella Alexandra Ramos Ticahuanca · Universidad Andina del Cusco
 - **Kaggle:** competencia `hackathon-ia-pucp-2026`, equipo *Muchachos Provincianos*
 - **Reporte del producto:** [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md)
-- **Video pitch:** [link de YouTube]
+- **Video pitch:** [youtu.be/0BCVUn06zVo](https://youtu.be/0BCVUn06zVo)
 - **Aplicativo desplegado:** [agrohelada-andes.streamlit.app](https://agrohelada-andes.streamlit.app) (Streamlit Community Cloud)
 
 ## Estructura
