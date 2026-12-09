@@ -67,9 +67,9 @@ def _cargar_modelo_cache(static_bytes):
 
 
 @st.cache_data(ttl=1800, show_spinner="Descargando GFS y proyectando las 2 450 parcelas a 3 km…")
-def _ejecutar_escenario_cache(modo, static_bytes):
+def _ejecutar_escenario_cache(modo, static_bytes, test_bytes=None):
     static, modelo = _cargar_modelo_cache(static_bytes)
-    X, times, fuente, modo_ef = cargar_escenario_gfs(modo=modo, horas=48)
+    X, times, fuente, modo_ef = cargar_escenario_gfs(modo=modo, horas=48, test_bytes=test_bytes)
     return construir_paquete_interactivo(X, times, static, modelo, fuente, modo_ef)
 
 
@@ -93,6 +93,14 @@ with col1:
     eleccion = st.selectbox("Fuente meteorológica GFS de entrada:", list(opciones.keys()), label_visibility="collapsed")
 modo_sel = opciones[eleccion]
 
-pkg = _ejecutar_escenario_cache(modo_sel, raw_static)
+test_bytes = None
+if modo_sel == "invierno":
+    with col2:
+        up_test = st.file_uploader("Opcional: sube test.npz (Kaggle) para usar el GFS oficial de la competencia",
+                                   type=["npz"], key="test_npz")
+    if up_test is not None:
+        test_bytes = up_test.getvalue()
+
+pkg = _ejecutar_escenario_cache(modo_sel, raw_static, test_bytes)
 html_app = render_aplicativo_html(pkg, modo_estatico=True)
 components.html(html_app, height=1680, scrolling=True)
