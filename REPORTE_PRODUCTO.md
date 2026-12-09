@@ -38,6 +38,10 @@ Los pesos del ensamble se eligieron en una **validación temporal honesta**: ent
 
 ## 4. ¿Por qué tu producto es diferente a algo usual?
 
+- **Decisión por piso ecológico y por cultivo, no un mapa de temperatura:** cruza la T mínima a 3 km con el relieve y con los umbrales de daño de cada cultivo andino (maíz, papa, haba, quinua, oca/olluco) para decir **cuántos km² de cada cultivo están en riesgo** y qué hacer. Corrige por helada radiativa: la hoja queda ~2 °C más fría que el aire a 2 m que predice el modelo.
+- **Pastores de la puna:** alerta específica para crías de alpaca, combinando frío y viento, que el modelo resuelve a 3 km.
+- **En quechua:** el mensaje sale también en quechua de Áncash, listo para la radio comunal o el grupo de WhatsApp (traducción referencial, a validar con hablantes).
+
 - **Resolución de valle, no de región:** usa el relieve real a 3 km; distingue el fondo del valle, las laderas y las punas.
 - **Lenguaje de decisión, no de mapa:** en vez de un mapa de colores entrega *riesgo de helada por localidad* (sin riesgo / bajo / moderado / alto), la hora de la mínima y las horas aptas para fumigar.
 - **Canal que ya usan:** el mensaje sale listo para reenviar por WhatsApp en grupos de comunidades y asociaciones de productores.
@@ -50,7 +54,8 @@ Los pesos del ensamble se eligieron en una **validación temporal honesta**: ent
 3. `app/boletin.py`:
    - calcula por celda la temperatura mínima, la hora de la mínima, el viento máximo y las ventanas aptas para fumigar (viento < 3 m/s, T 8–25 °C, RH 40–90 %, de día);
    - ubica 19 localidades y zonas altoandinas (Caraz, Yungay, Carhuaz, Huaraz, Recuay, Cátac, Chavín, Huari, Chacas, Pomabamba, Chiquián, Olleros, Vicos, Pachacoto, Pastoruri, Llanganuco…) en su celda de 3 km y les asigna un nivel de riesgo;
-   - genera `boletin.html` (mapas de T mínima, zonas con helada sobre el relieve y viento) y `mensaje_whatsapp.txt` con las recomendaciones.
+   - cruza la T mínima de cada celda con su altitud y los umbrales de daño por cultivo (`app/decisiones.py`) para calcular los km² en riesgo de maíz, papa, haba, quinua, oca/olluco y pastos de puna, y emite alertas para crías de alpaca (frío + viento);
+   - genera `boletin.html` (mapas, superficie en riesgo por cultivo, helada por piso ecológico, tabla de qué hacer por localidad), `mensaje_whatsapp.txt` y `mensaje_quechua.txt`.
 
 ## 6. Limitaciones y próximos pasos
 

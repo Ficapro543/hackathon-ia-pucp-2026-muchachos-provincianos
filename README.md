@@ -1,11 +1,12 @@
 # AgroHelada Andes · Muchachos Provincianos (Hackathon IA PUCP 2026)
 
-**Pronóstico a 3 km de heladas, humedad y viento para el Callejón de Huaylas y la Cordillera Blanca**, convirtiendo el pronóstico global GFS (~27 km) en mapas de alta resolución con nuestro modelo de downscaling, y traduciéndolo en un boletín por localidad y un mensaje listo para WhatsApp para agricultores y agencias agrarias.
+**Pronóstico a 3 km de heladas, humedad y viento para el Callejón de Huaylas y la Cordillera Blanca.** Convierte el pronóstico global GFS (~27 km) en mapas de alta resolución con nuestro modelo de downscaling y los traduce en decisiones por piso ecológico: **qué cultivos están en riesgo y cuántos km²** (maíz, papa, haba, quinua, oca), **alertas para crías de alpaca en la puna**, qué hacer en cada localidad, horas aptas para fumigar y un mensaje listo para WhatsApp **en castellano y en quechua**, para agricultores, pastores y agencias agrarias.
 
 - **Equipo:** Muchachos Provincianos (UNSAAC, Cusco)
+- **Integrantes:** [completar]
 - **Kaggle:** competencia `hackathon-ia-pucp-2026`, equipo *Muchachos Provincianos*
 - **Reporte del producto:** [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md)
-- **Video pitch:** ver `REPORTE_PRODUCTO.md`
+- **Video pitch:** [link de YouTube]
 
 ## Estructura
 
@@ -19,7 +20,8 @@
 │   └── starter_notebook.ipynb (plantilla oficial)
 ├── models/                   ← pesos del modelo final + ensamble.json (los mismos de la submission)
 ├── app/
-│   ├── boletin.py            ← PRODUCTO: GFS actual -> modelo -> boletín HTML + mensaje WhatsApp
+│   ├── boletin.py            ← PRODUCTO: GFS actual -> modelo -> boletín HTML + mensajes WhatsApp (castellano y quechua)
+│   ├── decisiones.py         ← reglas por cultivo y piso ecológico, alertas de alpacas, mensaje en quechua
 │   ├── gfs_forecast.py       ← descarga GFS de Open-Meteo (plantilla oficial)
 │   └── ejemplo_producto.py   ← ejemplo de la plantilla
 ├── data/                     ← aquí va la data de Kaggle (no se sube)
@@ -40,7 +42,7 @@ python app/boletin.py
 #    -> app/salidas/boletin.html  y  app/salidas/mensaje_whatsapp.txt
 #    Sin conexión (demo con un GFS guardado): python app/boletin.py --json app/demo/gfs_openmeteo_2026-12-08.json
 #    Demo de temporada seca (heladas) con el GFS oficial de test.npz (copiar test.npz a data/):
-#        python app/boletin.py --demo-invierno 2024072112
+#        python app/boletin.py --demo-invierno 2024072812
 #    Fechas pasadas: python app/boletin.py --desde 2026-07-10 --hasta 2026-07-11
 ```
 
