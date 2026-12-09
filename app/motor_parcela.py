@@ -212,6 +212,17 @@ def cargar_escenario_gfs(modo="actual", horas=48, desde=None, hasta=None, hora_i
         i0 = int(np.searchsorted(tt, hora_invierno))
         return te["X"][max(i0 - 2, 0):i0 + 48], tt[max(i0 - 2, 0):i0 + 48], "Episodio de estación seca (julio · GFS test)", "invierno"
 
+    if modo == "invierno":
+        # Sin test.npz (p. ej. en Streamlit Cloud): el mismo GFS de esas noches se baja del archivo
+        # histórico público de Open-Meteo. No se redistribuye data de la competencia.
+        try:
+            X, times = get_gfs_forecast(start_date="2024-07-28", end_date="2024-07-30")
+            i0 = int(np.searchsorted(times, hora_invierno))
+            return (X[max(i0 - 2, 0):i0 + 48], times[max(i0 - 2, 0):i0 + 48],
+                    "Episodio de helada en estación seca (28-30 jul 2024 · GFS Open-Meteo)", "invierno")
+        except Exception:
+            pass
+
     if modo == "fechas" and desde:
         X, times = get_gfs_forecast(start_date=desde, end_date=hasta or desde, past_hours=2)
         return X, times, f"Archivo GFS Open-Meteo ({desde} a {hasta or desde})", "fechas"
