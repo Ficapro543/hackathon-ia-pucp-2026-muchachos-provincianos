@@ -22,6 +22,7 @@ RAIZ = APP.parent
 sys.path.insert(0, str(APP)); sys.path.insert(0, str(RAIZ / "train"))
 from gfs_forecast import get_gfs_forecast          # noqa: E402
 from ensamble import cargar_ensamble             # noqa: E402
+from decisiones import cultivos_en_riesgo, alerta_alpacas, que_hacer, mensaje_quechua, area_en_riesgo  # noqa: E402
 
 LOCALIDADES = {  # nombre: (lat, lon)
     "Caraz": (-9.048, -77.810), "Yungay": (-9.139, -77.745), "Carhuaz": (-9.282, -77.646),
@@ -109,16 +110,31 @@ def main():
     Y = modelo.predict(X, times)                       # (N, 70, 35, 4), fila 0 = sur
     T = Y[..., 1] - 273.15; RH = np.clip(Y[..., 0], 0, 100); W = np.hypot(Y[..., 2], Y[..., 3])
 
-    filas, texto = [], []
+    filas, texto, alertas_qu = [], [], []
     for nom, (la, lo) in LOCALIDADES.items():
         i, j = indice_celda(static, la, lo)
-        tmin = T[:, i, j].min(); kmin = T[:, i, j].argmin()
+        alt = int(static["dem"][i, j])
+        tmin = T[:, i, j].min(); kmin = T[:, i, j].argmin(); wmax = W[:, i, j].max()
         nivel, color = riesgo_helada(tmin)
         fum = horas_fumigar(T[:, i, j], RH[:, i, j], W[:, i, j], times)
-        filas.append((nom, int(static["dem"][i, j]), tmin, fmt(lima(times[kmin]), "%a %d %H:00"),
-                      T[:, i, j].max(), W[:, i, j].max(), nivel, color, fum))
-        if nivel in ("ALTO", "MODERADO"):
-            texto.append(f"❄️ {nom}: riesgo de helada {nivel.lower()} ({tmin:.0f} °C, {fmt(lima(times[kmin]), '%a %H:00')})")
+        cult = cultivos_en_riesgo(alt, tmin)
+        alp = alerta_alpacas(alt, tmin, wmax)
+        hora = fmt(lima(times[kmin]), "%a %H:00")
+        filas.append((nom, alt, tmin, fmt(lima(times[kmin]), "%a %d %H:00"), T[:, i, j].max(), wmax,
+                      nivel, color, fum, cult, alp, que_hacer(cult, alp)))
+        if nivel in ("ALTO", "MODERADO") or cult or alp:
+            extra = (f"; cultivos en riesgo: {', '.join(cult)}" if cult else "") + \
+                    (f"; alpacas: {alp.lower()}" if alp else "")
+            texto.append(f"❄️ {nom} ({alt} m): {tmin:.1f} °C el {hora}{extra}")
+            alertas_qu.append((nom, tmin, hora, cult, alp))
+
+    # pisos ecológicos: % del territorio con helada por franja de altitud
+    dem = static["dem"]; tminmap = T.min(0)
+    pisos = [("Valles (< 3 000 m)", 0, 3000), ("Quechua (3 000–3 500 m)", 3000, 3500),
+             ("Suni (3 500–4 000 m)", 3500, 4000), ("Puna (4 000–4 800 m)", 4000, 4800), ("Nevados (> 4 800 m)", 4800, 9000)]
+    pisos_txt = [(n, 100 * (tminmap[(dem >= a) & (dem < b)] <= 0).mean() if ((dem >= a) & (dem < b)).any() else 0,
+                  tminmap[(dem >= a) & (dem < b)].min() if ((dem >= a) & (dem < b)).any() else float("nan"))
+                 for n, a, b in pisos]
 
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     ext = [static["wrf_lons"].min(), static["wrf_lons"].max(), static["wrf_lats"].min(), static["wrf_lats"].max()]
@@ -141,28 +157,44 @@ def main():
 
     periodo = f"{lima(times[0]).strftime('%d/%m %H:00')} – {lima(times[-1]).strftime('%d/%m %H:00')} (hora de Lima)"
     rows = "".join(
-        f"<tr><td>{n}</td><td>{z}</td><td>{tm:.1f}</td><td>{hm}</td><td>{tx:.1f}</td><td>{wm:.1f}</td>"
-        f"<td style='background:{c};color:white;font-weight:600'>{nv}</td><td>{', '.join(f[:4]) or '—'}</td></tr>"
-        for n, z, tm, hm, tx, wm, nv, c, f in filas)
+        f"<tr><td>{n}</td><td>{z}</td><td>{tm:.1f}</td><td>{hm}</td><td>{wm:.1f}</td>"
+        f"<td style='background:{c};color:white;font-weight:600'>{nv}</td><td>{', '.join(cu) or '—'}</td>"
+        f"<td>{al or '—'}</td><td>{qh}</td><td>{', '.join(f[:3]) or '—'}</td></tr>"
+        for n, z, tm, hm, tx, wm, nv, c, f, cu, al, qh in filas)
+    areas = area_en_riesgo(static["dem"], T.min(0))
+    filas_area = "".join(f"<tr><td>{n}</td><td>{u:.0f} °C</td><td>{tot:,.0f}</td><td><b>{r:,.0f}</b></td><td>{100*r/max(tot,1):.0f} %</td></tr>"
+                         for n, u, tot, r in areas)
+    area_txt = "; ".join(f"{n}: {r:,.0f} km²" for n, u, tot, r in areas if r > 0) or "ninguna"
+    filas_pisos = "".join(f"<tr><td>{n}</td><td>{p:.0f} %</td><td>{m:.1f}</td></tr>" for n, p, m in pisos_txt)
     frio = np.unravel_index(T.min(0).argmin(), T.shape[1:])
     resumen = (f"Zona con helada en el periodo: {100 * (T.min(0) <= 0).mean():.0f}% del territorio (sobre todo por encima de "
                f"{int(np.percentile(static['dem'][T.min(0) <= 0], 10)) if (T.min(0) <= 0).any() else 0} m). "
                f"Punto más frío: {T.min():.1f} °C a {int(static['dem'][frio])} m.")
-    msg = "Boletín AgroHelada Andes " + periodo + "\n" + resumen + "\n" + ("\n".join(texto) if texto else "Sin heladas previstas en las localidades monitoreadas.") + \
-          "\nRecomendación: si hay riesgo, riegue por la tarde, cubra almácigos y abrigue a los animales antes de las 2 a. m."
+    resumen += f" Superficie con daño probable: {area_txt}."
+    msg = "Boletín AgroHelada Andes " + periodo + "\n" + resumen + "\n" + \
+          ("\n".join(texto) if texto else "Sin heladas previstas en las localidades monitoreadas.") + \
+          "\nQué hacer: regar por la tarde, cubrir almácigos y encerrar a las crías antes del anochecer."
+    msg_qu = mensaje_quechua(alertas_qu)
     html = f"""<!doctype html><html lang=es><meta charset=utf-8><title>AgroHelada Andes</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:1000px;margin:auto;padding:16px}}table{{border-collapse:collapse;width:100%;font-size:14px}}
 td,th{{border:1px solid #ddd;padding:6px}}th{{background:#f3f3f3}}pre{{background:#f6f6f6;padding:12px;white-space:pre-wrap}}</style>
 <h1>AgroHelada Andes</h1><p>Pronóstico a 3 km para el Callejón de Huaylas · {periodo}<br>
 <small>GFS (Open-Meteo) reducido a 3 km con el modelo del equipo Muchachos Provincianos (Hackathon IA PUCP 2026).</small></p>
 <p><b>{resumen}</b></p><img style="width:100%" src="data:image/png;base64,{mapa}">
-<h2>Riesgo por localidad</h2><table><tr><th>Localidad</th><th>Altitud celda (m)</th><th>T mín (°C)</th><th>Hora mín</th>
-<th>T máx (°C)</th><th>Viento máx (m/s)</th><th>Helada</th><th>Horas aptas para fumigar</th></tr>{rows}</table>
-<h2>Mensaje listo para WhatsApp</h2><pre>{msg}</pre></html>"""
+<h2>Superficie en riesgo por cultivo</h2><table><tr><th>Cultivo / uso</th><th>Alerta si T aire ≤</th><th>Superficie de su piso (km²)</th><th>En riesgo (km²)</th><th>%</th></tr>{filas_area}</table>
+<h2>Helada por piso ecológico</h2><table><tr><th>Piso</th><th>% del territorio con T ≤ 0 °C</th><th>T mín (°C)</th></tr>{filas_pisos}</table>
+<h2>Riesgo y qué hacer por localidad</h2><table><tr><th>Localidad</th><th>Altitud (m)</th><th>T mín (°C)</th><th>Hora mín</th>
+<th>Viento máx (m/s)</th><th>Helada</th><th>Cultivos en riesgo</th><th>Alpacas</th><th>Qué hacer</th><th>Horas aptas para fumigar</th></tr>{rows}</table>
+<p><small>Umbrales de daño en la planta (referenciales): maíz 0 °C; papa, haba y quinua en floración −2 °C; oca y olluco −3 °C.
+Como en noches despejadas la hoja queda ~2 °C más fría que el aire a 2 m, la alerta se activa con T aire ≤ umbral + 2 °C.
+Crías de alpaca: −5 °C, o −2 °C con viento ≥ 6 m/s. Todo es ajustable en <code>app/decisiones.py</code> con la agencia agraria.</small></p>
+<h2>Mensaje para WhatsApp (castellano)</h2><pre>{msg}</pre>
+<h2>Willakuy · mensaje en quechua (Áncash)</h2><pre>{msg_qu}</pre></html>"""
     os.makedirs(a.salida, exist_ok=True)
     ruta = Path(a.salida) / "boletin.html"; ruta.write_text(html, encoding="utf-8")
     (Path(a.salida) / "mensaje_whatsapp.txt").write_text(msg, encoding="utf-8")
-    print(msg); print("\nBoletín guardado en", ruta)
+    (Path(a.salida) / "mensaje_quechua.txt").write_text(msg_qu, encoding="utf-8")
+    print(msg); print(); print(msg_qu); print("\nBoletín guardado en", ruta)
 
 if __name__ == "__main__":
     main()
