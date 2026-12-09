@@ -82,10 +82,10 @@ if raw_static is None:
         st.stop()
     raw_static = up.getvalue()
 
-tiene_inv = (RAIZ / "data" / "test.npz").exists()
-opciones = {"Pronóstico GFS actual en vivo (Open-Meteo · 48 h)": "actual"}
-if tiene_inv:
-    opciones["Episodio de helada en estación seca (julio · test.npz)"] = "invierno"
+opciones = {
+    "Pronóstico GFS actual en vivo (Open-Meteo · 48 h)": "actual",
+    "Episodio de helada en estación seca (28-30 jul 2024 · GFS)": "invierno",
+}
 opciones["Pronóstico guardado sin conexión (demo)"] = "demo"
 
 col1, col2 = st.columns([2.2, 1.3])
