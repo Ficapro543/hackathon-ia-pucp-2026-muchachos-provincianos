@@ -11,6 +11,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import io
 import numpy as np
 
 APP = Path(__file__).resolve().parent
@@ -201,16 +202,19 @@ def cargar_recursos(static_path=None, models_path=None):
     return static, modelo
 
 
-def cargar_escenario_gfs(modo="actual", horas=48, desde=None, hasta=None, hora_invierno="2024072812"):
-    """Devuelve (X, times, etiqueta_fuente, modo_efectivo)."""
+def cargar_escenario_gfs(modo="actual", horas=48, desde=None, hasta=None, hora_invierno="2024072812", test_bytes=None):
+    """Devuelve (X, times, etiqueta_fuente, modo_efectivo).
+
+    test_bytes: contenido de test.npz subido por el usuario (p. ej. en Streamlit Cloud).
+    """
     demo_json = APP / "demo" / "gfs_openmeteo_2026-12-08.json"
     test_npz = RAIZ / "data" / "test.npz"
 
-    if modo == "invierno" and test_npz.exists():
-        te = np.load(test_npz)
+    if modo == "invierno" and (test_bytes is not None or test_npz.exists()):
+        te = np.load(io.BytesIO(test_bytes)) if test_bytes is not None else np.load(test_npz)
         tt = te["times"].astype(str)
         i0 = int(np.searchsorted(tt, hora_invierno))
-        return te["X"][max(i0 - 2, 0):i0 + 48], tt[max(i0 - 2, 0):i0 + 48], "Episodio de estación seca (julio · GFS test)", "invierno"
+        return te["X"][max(i0 - 2, 0):i0 + 48], tt[max(i0 - 2, 0):i0 + 48], "Episodio de helada en estación seca (28-30 jul 2024 · GFS oficial de test.npz)", "invierno"
 
     if modo == "invierno":
         # Sin test.npz (p. ej. en Streamlit Cloud): el mismo GFS de esas noches se baja del archivo
@@ -219,7 +223,7 @@ def cargar_escenario_gfs(modo="actual", horas=48, desde=None, hasta=None, hora_i
             X, times = get_gfs_forecast(start_date="2024-07-28", end_date="2024-07-30")
             i0 = int(np.searchsorted(times, hora_invierno))
             return (X[max(i0 - 2, 0):i0 + 48], times[max(i0 - 2, 0):i0 + 48],
-                    "Episodio de helada en estación seca (28-30 jul 2024 · GFS Open-Meteo)", "invierno")
+                    "Episodio de helada (28-30 jul 2024 · GFS de Open-Meteo; sube test.npz para usar el GFS oficial)", "invierno")
         except Exception:
             pass
 
