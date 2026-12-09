@@ -1,8 +1,10 @@
 # Reporte del producto · Muchachos Provincianos
 
-**Integrantes:** Rayneld Fidel Castro Pari (líder), [Integrante 2], [Integrante 3], [Integrante 4]
+**Integrantes:** Rayneld Fidel Castro Pari (líder, UNSAAC), Natan Mamani Flores (UNSAAC), Gianella Alexandra Ramos Ticahuanca (Universidad Andina del Cusco)
 **Producto:** AgroHelada Andes — se ejecuta en local, ver [README](README.md) (`python app/boletin.py`)
 **Video pitch:** [link de YouTube]
+
+**Aplicativo en línea:** [agrohelada-andes.streamlit.app](https://agrohelada-andes.streamlit.app)
 
 ---
 

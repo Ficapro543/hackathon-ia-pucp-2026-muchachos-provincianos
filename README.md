@@ -2,11 +2,17 @@
 
 **Pronóstico a 3 km de heladas, humedad y viento para el Callejón de Huaylas y la Cordillera Blanca.** Convierte el pronóstico global GFS (~27 km) en mapas de alta resolución con nuestro modelo de downscaling y los traduce en decisiones por piso ecológico: **qué cultivos están en riesgo y cuántos km²** (maíz, papa, haba, quinua, oca), **alertas para crías de alpaca en la puna**, qué hacer en cada localidad, horas aptas para fumigar y un mensaje listo para WhatsApp **en castellano y en quechua**, para agricultores, pastores y agencias agrarias.
 
-- **Equipo:** Muchachos Provincianos (UNSAAC, Cusco)
-- **Integrantes:** [completar]
+> **▶ Pruébalo en línea (sin instalar nada):** [agrohelada-andes.streamlit.app](https://agrohelada-andes.streamlit.app) · sube el `static.npz` de la pestaña Data de Kaggle (y, si quieres, `test.npz`) y el modelo corre en vivo sobre el GFS de hoy o sobre la helada del 28-30 de julio de 2024.
+
+- **Equipo:** Muchachos Provincianos (Cusco)
+- **Integrantes:**
+  - Rayneld Fidel Castro Pari (líder) · UNSAAC
+  - Natan Mamani Flores · UNSAAC
+  - Gianella Alexandra Ramos Ticahuanca · Universidad Andina del Cusco
 - **Kaggle:** competencia `hackathon-ia-pucp-2026`, equipo *Muchachos Provincianos*
 - **Reporte del producto:** [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md)
 - **Video pitch:** [link de YouTube]
+- **Aplicativo desplegado:** [agrohelada-andes.streamlit.app](https://agrohelada-andes.streamlit.app) (Streamlit Community Cloud)
 
 ## Estructura
 
