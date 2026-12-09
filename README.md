@@ -20,10 +20,15 @@
 │   └── starter_notebook.ipynb (plantilla oficial)
 ├── models/                   ← pesos del modelo final + ensamble.json (los mismos de la submission)
 ├── app/
-│   ├── boletin.py            ← PRODUCTO: GFS actual -> modelo -> boletín HTML + mensajes WhatsApp (castellano y quechua)
+│   ├── app.py                ← APLICATIVO INTERACTIVO POR PARCELA: mapa vivo de 2 450 celdas (3 km), slider 48 h y cálculo S/
+│   ├── motor_parcela.py      ← motor de inferencia 3 km (48x70x35) y catálogo fenológico/económico por cultivo
+│   ├── vista_parcela.py      ← interfaz web interactiva en Canvas (GPS, etapas del cultivo, pérdida evitable S/, WhatsApp/voz)
+│   ├── boletin.py            ← generador de boletín regional HTML + mensajes WhatsApp (castellano y quechua)
+│   ├── interfaz.py           ← vista del boletín regional
 │   ├── decisiones.py         ← reglas por cultivo y piso ecológico, alertas de alpacas, mensaje en quechua
 │   ├── gfs_forecast.py       ← descarga GFS de Open-Meteo (plantilla oficial)
 │   └── ejemplo_producto.py   ← ejemplo de la plantilla
+├── streamlit_app.py          ← punto de entrada para despliegue gratuito en Streamlit Cloud / Hugging Face
 ├── data/                     ← aquí va la data de Kaggle (no se sube)
 └── REPORTE_PRODUCTO.md
 ```
@@ -37,12 +42,19 @@ pip install -r requirements.txt
 # 2. Copiar static.npz de Kaggle (pestaña Data) a data/static.npz
 #    (solo se necesita ese archivo para el producto; pesa 10 KB)
 
-# 3. Generar el boletín de las próximas 48 h con el GFS actual
+# 3A. Ejecutar el APLICATIVO INTERACTIVO POR PARCELA (mapa vivo de las 2 450 celdas a 3 km + slider 48 h + S/)
+python app/app.py
+#     -> abre http://127.0.0.1:8000 (o iniciar en episodio de helada seca: python app/app.py --modo invierno)
+#     -> o con Streamlit (y desplegable en share.streamlit.io): streamlit run streamlit_app.py
+
+# 3B. Generar también el boletín regional de las próximas 48 h (HTML + WhatsApp en castellano y quechua)
 python app/boletin.py
 #    -> app/salidas/boletin.html  y  app/salidas/mensaje_whatsapp.txt
 #    Sin conexión (demo con un GFS guardado): python app/boletin.py --json app/demo/gfs_openmeteo_2026-12-08.json
 #    Demo de temporada seca (heladas) con el GFS oficial de test.npz (copiar test.npz a data/):
 #        python app/boletin.py --demo-invierno 2024072812
+#    Aplicativo web interactivo en vivo (cambia entre GFS actual, helada de invierno y demo desde el navegador):
+#        python app/boletin.py --servir --puerto 8000
 #    Fechas pasadas: python app/boletin.py --desde 2026-07-10 --hasta 2026-07-11
 ```
 

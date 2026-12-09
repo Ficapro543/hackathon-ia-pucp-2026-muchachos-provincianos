@@ -51,11 +51,10 @@ Los pesos del ensamble se eligieron en una **validación temporal honesta**: ent
 
 1. `app/gfs_forecast.py` descarga el **GFS actual de Open-Meteo** (grilla 17×13, 2 h pasadas + 48 h de pronóstico) y lo guarda en caché.
 2. `train/ensamble.py` carga **exactamente los mismos pesos de la submission** (`models/ensamble.json`) y genera mapas horarios de 70×35 celdas de 3 km de RH, T, U y V.
-3. `app/boletin.py`:
-   - calcula por celda la temperatura mínima, la hora de la mínima, el viento máximo y las ventanas aptas para fumigar (viento < 3 m/s, T 8–25 °C, RH 40–90 %, de día);
-   - ubica 19 localidades y zonas altoandinas (Caraz, Yungay, Carhuaz, Huaraz, Recuay, Cátac, Chavín, Huari, Chacas, Pomabamba, Chiquián, Olleros, Vicos, Pachacoto, Pastoruri, Llanganuco…) en su celda de 3 km y les asigna un nivel de riesgo;
-   - cruza la T mínima de cada celda con su altitud y los umbrales de daño por cultivo (`app/decisiones.py`) para calcular los km² en riesgo de maíz, papa, haba, quinua, oca/olluco y pastos de puna, y emite alertas para crías de alpaca (frío + viento);
-   - genera `boletin.html` (mapas, superficie en riesgo por cultivo, helada por piso ecológico, tabla de qué hacer por localidad), `mensaje_whatsapp.txt` y `mensaje_quechua.txt`.
+3. **Aplicativo interactivo por parcela (`app/app.py` / `streamlit_app.py`) y boletín regional (`app/boletin.py`):**
+   - permite hacer clic en **cualquiera de las 2 450 parcelas de 3×3 km** (o usar GPS / coordenadas), deslizar hora por hora las 48 h sobre el relieve, elegir el cultivo y su **etapa fenológica** (p. ej. floración vs. vegetativo) y estimar el enfriamiento radiativo foliar (usando T, RH y viento del modelo) junto con la **pérdida económica evitable en S/**;
+   - ubica además 19 comunidades y zonas altoandinas de referencia, calcula los km² regionales en riesgo por cultivo (`app/decisiones.py`), emite alertas para crías de alpaca (frío + viento) y ventanas aptas para fumigar (viento < 3 m/s, T 8–25 °C, RH 40–90 %, de día);
+   - compara explícitamente el **GFS global (~27 km) frente al pronóstico a 3 km** en el mapa vivo y en las curvas horarias, y entrega avisos listos para WhatsApp y lectura por voz tanto en **castellano** como en **quechua de Áncash**.
 
 ## 6. Limitaciones y próximos pasos
 
