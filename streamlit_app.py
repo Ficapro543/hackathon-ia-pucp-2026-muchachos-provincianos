@@ -22,6 +22,7 @@ sys.path.insert(0, str(RAIZ / "train"))
 from ensamble import cargar_ensamble  # noqa: E402
 from motor_parcela import cargar_escenario_gfs, construir_paquete_interactivo  # noqa: E402
 from vista_parcela import render_aplicativo_html  # noqa: E402
+from boletin import generar_boletin  # noqa: E402
 
 KAGGLE_DATA = "https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data"
 REPO = "https://github.com/Ficapro543/hackathon-ia-pucp-2026-muchachos-provincianos"
@@ -36,8 +37,9 @@ st.set_page_config(
 st.markdown(
     """
 <style>
-.block-container { padding-top: 0.8rem !important; padding-bottom: 0rem !important; max-width: 1340px !important; }
-header[data-testid="stHeader"] { background: transparent; }
+.block-container { padding-top: 3.2rem !important; padding-bottom: 0rem !important; max-width: 1340px !important; }
+header[data-testid="stHeader"] { background: transparent; pointer-events: none; }
+header[data-testid="stHeader"] [data-testid="stToolbar"] { pointer-events: auto; }
 .ah-hero {
   background: linear-gradient(135deg, #0b2a4a 0%, #13507d 55%, #2c7fb8 100%);
   color: #fff; border-radius: 18px; padding: 34px 38px 28px; margin: 6px 0 22px;
@@ -79,11 +81,23 @@ def _cargar_modelo_cache(static_bytes):
 
 
 @st.cache_data(ttl=1800, show_spinner="Descargando el GFS y proyectando las 2 450 parcelas a 3 km…")
+def _escenario(modo, static_bytes, test_bytes=None):
+    return cargar_escenario_gfs(modo=modo, horas=48, test_bytes=test_bytes)
+
+
+@st.cache_data(ttl=1800, show_spinner="Corriendo el modelo sobre las 2 450 parcelas…")
 def _ejecutar_escenario_cache(modo, static_bytes, test_bytes=None):
     static, modelo = _cargar_modelo_cache(static_bytes)
-    X, times, fuente, modo_ef = cargar_escenario_gfs(modo=modo, horas=48, test_bytes=test_bytes)
+    X, times, fuente, modo_ef = _escenario(modo, static_bytes, test_bytes)
     return construir_paquete_interactivo(X, times, static, modelo, fuente, modo_ef)
 
+
+@st.cache_data(ttl=1800, show_spinner="Armando el boletín regional (cultivos, alpacas, quechua)…")
+def _boletin_cache(modo, static_bytes, test_bytes=None):
+    static, modelo = _cargar_modelo_cache(static_bytes)
+    X, times, fuente, modo_ef = _escenario(modo, static_bytes, test_bytes)
+    html, msg_es, msg_qu = generar_boletin(X, times, static, modelo, fuente, escenario_activo=modo_ef)
+    return html, msg_es, msg_qu
 
 ss = st.session_state
 ss.setdefault("static_bytes", None)
@@ -179,5 +193,16 @@ with col2:
             ss.test_bytes = up_t.getvalue()
             st.rerun()
 
-pkg = _ejecutar_escenario_cache(modo_sel, ss.static_bytes, ss.test_bytes if modo_sel == "invierno" else None)
-components.html(render_aplicativo_html(pkg, modo_estatico=True), height=1680, scrolling=True)
+test_sel = ss.test_bytes if modo_sel == "invierno" else None
+tab_parcela, tab_boletin = st.tabs(["🗺️ Mi parcela (mapa interactivo 3 km)", "📋 Boletín regional (cultivos, alpacas, quechua)"])
+with tab_parcela:
+    pkg = _ejecutar_escenario_cache(modo_sel, ss.static_bytes, test_sel)
+    components.html(render_aplicativo_html(pkg, modo_estatico=True), height=1680, scrolling=True)
+with tab_boletin:
+    html_b, msg_es, msg_qu = _boletin_cache(modo_sel, ss.static_bytes, test_sel)
+    components.html(html_b, height=1900, scrolling=True)
+    c_es, c_qu = st.columns(2)
+    with c_es:
+        st.download_button("⬇️ Mensaje WhatsApp (castellano)", msg_es, file_name="mensaje_whatsapp.txt", use_container_width=True)
+    with c_qu:
+        st.download_button("⬇️ Mensaje WhatsApp (quechua)", msg_qu, file_name="mensaje_quechua.txt", use_container_width=True)
